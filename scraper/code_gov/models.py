@@ -208,10 +208,19 @@ class Project(dict):
             else:
                 project["permissions"]["licenses"] = None
 
+        # github3.py usually hands these back as datetime objects, but has been
+        # seen to hand back strings, so normalize once and reuse below.
+        created_at = repository.created_at
+        if isinstance(created_at, str):
+            created_at = date_parse(created_at)
+        updated_at = repository.updated_at
+        if isinstance(updated_at, str):
+            updated_at = date_parse(updated_at)
+
         public_server = repository.html_url.startswith("https://github.com")
         if not repository.private and public_server:
             project["permissions"]["usageType"] = "openSource"
-        elif date_parse(repository.created_at) < POLICY_START_DATE:
+        elif created_at < POLICY_START_DATE:
             project["permissions"]["usageType"] = "exemptByPolicyDate"
 
         if labor_hours:
@@ -262,18 +271,9 @@ class Project(dict):
         #   created: [string] The date the release was originally created, in YYYY-MM-DD or ISO 8601 format.
         #   lastModified: [string] The date the release was modified, in YYYY-MM-DD or ISO 8601 format.
         #   metadataLastUpdated: [string] The date the metadata of the release was last updated, in YYYY-MM-DD or ISO 8601 format.
-        try:
-            created_at = repository.created_at.date()
-        except AttributeError:
-            created_at = date_parse(repository.created_at).date()
-        try:
-            updated_at = repository.updated_at.date()
-        except AttributeError:
-            updated_at = date_parse(repository.updated_at).date()
-
         project["date"] = {
-            "created": created_at.isoformat(),
-            "lastModified": updated_at.isoformat(),
+            "created": created_at.date().isoformat(),
+            "lastModified": updated_at.date().isoformat(),
             "metadataLastUpdated": "",
         }
 
